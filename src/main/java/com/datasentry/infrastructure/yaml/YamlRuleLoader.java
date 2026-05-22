@@ -96,7 +96,24 @@ public class YamlRuleLoader implements RuleLoader {
         }
         
         String pattern = (String) map.get("pattern");
+        
+        Double zScoreThreshold = 3.0;
+        if (map.containsKey("zScoreThreshold")) {
+            zScoreThreshold = Double.valueOf(map.get("zScoreThreshold").toString());
+        }
+        
+        Integer windowDays = 30;
+        if (map.containsKey("windowDays")) {
+            windowDays = Integer.valueOf(map.get("windowDays").toString());
+        }
+        
+        Long alertThreshold = null;
+        if (map.containsKey("alertThreshold")) {
+            alertThreshold = Long.valueOf(map.get("alertThreshold").toString());
+        }
+        
+        String dateColumn = (String) map.get("dateColumn");
 
-        return new ValidationRule(table, column, ruleType, severityStr, min, max, pattern);
+        return new ValidationRule(table, column, ruleType, severityStr, min, max, pattern, zScoreThreshold, windowDays, alertThreshold, dateColumn);
     }
 }

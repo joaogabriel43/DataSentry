@@ -5,3 +5,19 @@ rules:
     min: 0.0
     max: 100.0
     severity: ERROR
+    
+  - table: sensor_data
+    column: device_id
+    ruleType: FORMAT
+    pattern: "^DEV-\\d{3}$"
+    severity: ERROR
+    alertThreshold: 0
+    
+  - table: sensor_data
+    column: temperature
+    ruleType: STATISTICAL_ANOMALY
+    zScoreThreshold: 3.0
+    windowDays: 7
+    dateColumn: reading_date
+    severity: WARNING
+    alertThreshold: 0

@@ -1,5 +1,6 @@
 package com.datasentry.application.batch;
 
+import com.datasentry.application.service.AlertingService;
 import com.datasentry.domain.model.RuleType;
 import com.datasentry.domain.model.Violation;
 import com.datasentry.infrastructure.persistence.ValidationRun;
@@ -39,20 +40,23 @@ public class ValidationBatchConfig {
     private final PlatformTransactionManager transactionManager;
     private final DataSource dataSource;
     private final ValidationRunRepository validationRunRepository;
+    private final JdbcTemplate jdbcTemplate;
 
     public ValidationBatchConfig(JobRepository jobRepository, PlatformTransactionManager transactionManager,
-                                 DataSource dataSource, ValidationRunRepository validationRunRepository) {
+                                 DataSource dataSource, ValidationRunRepository validationRunRepository, JdbcTemplate jdbcTemplate) {
         this.jobRepository = jobRepository;
         this.transactionManager = transactionManager;
         this.dataSource = dataSource;
         this.validationRunRepository = validationRunRepository;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     @Bean
-    public Job validationJob(Step validationStep, Step cleanupStep) {
+    public Job validationJob(Step validationStep, Step cleanupStep, AlertingService alertingService) {
         return new JobBuilder("datasentry-validation-job", jobRepository)
                 .start(validationStep)
                 .next(cleanupStep)
+                .listener(alertingService)
                 .build();
     }
 
@@ -103,9 +107,18 @@ public class ValidationBatchConfig {
             @Value("#{jobParameters['column']}") String column,
             @Value("#{jobParameters['ruleType']}") String ruleTypeStr,
             @Value("#{jobParameters['min']}") Double min,
-            @Value("#{jobParameters['max']}") Double max) {
+            @Value("#{jobParameters['max']}") Double max,
+            @Value("#{jobParameters['pattern']}") String pattern,
+            @Value("#{jobParameters['zScoreThreshold']}") Double zScoreThreshold,
+            @Value("#{stepExecution.executionContext.getDouble('mean', 0.0)}") Double mean,
+            @Value("#{stepExecution.executionContext.getDouble('stddev', 0.0)}") Double stddev,
+            @Value("#{stepExecution.executionContext.getBoolean('skipProcessing', false)}") Boolean skipProcessing) {
 
         return item -> {
+            if (skipProcessing) {
+                return null; // Bypass for STATISTICAL_ANOMALY with stddev == 0
+            }
+
             RuleType ruleType = RuleType.valueOf(ruleTypeStr);
             Object valueObj = item.get(column);
             boolean isViolating = false;
@@ -120,6 +133,22 @@ public class ValidationBatchConfig {
                         double val = Double.parseDouble(valueObj.toString());
                         if (min != null && val < min) isViolating = true;
                         if (max != null && val > max) isViolating = true;
+                    } catch (NumberFormatException ignored) {}
+                }
+            } else if (ruleType == RuleType.FORMAT) {
+                if (valueObj != null && pattern != null) {
+                    if (!valueObj.toString().matches(pattern)) {
+                        isViolating = true;
+                    }
+                }
+            } else if (ruleType == RuleType.STATISTICAL_ANOMALY) {
+                if (valueObj != null && zScoreThreshold != null && stddev > 0.0) {
+                    try {
+                        double val = Double.parseDouble(valueObj.toString());
+                        double zScore = Math.abs((val - mean) / stddev);
+                        if (zScore > zScoreThreshold) {
+                            isViolating = true;
+                        }
                     } catch (NumberFormatException ignored) {}
                 }
             }
@@ -153,8 +182,45 @@ public class ValidationBatchConfig {
     @Bean
     @StepScope
     public StepExecutionListener validationStepListener(
-            @Value("#{jobParameters['runId']}") Long runId) {
+            @Value("#{jobParameters['runId']}") Long runId,
+            @Value("#{jobParameters['ruleType']}") String ruleTypeStr,
+            @Value("#{jobParameters['table']}") String table,
+            @Value("#{jobParameters['column']}") String column,
+            @Value("#{jobParameters['windowDays']}") Long windowDays,
+            @Value("#{jobParameters['dateColumn']}") String dateColumn) {
         return new StepExecutionListener() {
+            
+            @Override
+            public void beforeStep(StepExecution stepExecution) {
+                if (RuleType.valueOf(ruleTypeStr) == RuleType.STATISTICAL_ANOMALY) {
+                    StringBuilder sql = new StringBuilder("SELECT AVG(" + column + ") as mean, STDDEV(" + column + ") as stddev FROM " + table);
+                    
+                    if (dateColumn != null && windowDays != null && windowDays > 0) {
+                        sql.append(" WHERE ").append(dateColumn).append(" >= NOW() - INTERVAL '").append(windowDays).append(" days'");
+                    }
+                    
+                    try {
+                        Map<String, Object> result = jdbcTemplate.queryForMap(sql.toString());
+                        Object meanObj = result.get("mean");
+                        Object stddevObj = result.get("stddev");
+                        
+                        double mean = meanObj != null ? Double.parseDouble(meanObj.toString()) : 0.0;
+                        double stddev = stddevObj != null ? Double.parseDouble(stddevObj.toString()) : 0.0;
+                        
+                        if (stddev == 0.0) {
+                            log.info("Standard deviation is zero for table={} column={}. Bypassing anomaly detection.", table, column);
+                            stepExecution.getExecutionContext().put("skipProcessing", true);
+                        } else {
+                            stepExecution.getExecutionContext().put("mean", mean);
+                            stepExecution.getExecutionContext().put("stddev", stddev);
+                        }
+                    } catch (Exception e) {
+                        log.warn("Failed to calculate stddev for table={} column={}: {}", table, column, e.getMessage());
+                        stepExecution.getExecutionContext().put("skipProcessing", true);
+                    }
+                }
+            }
+
             @Override
             public ExitStatus afterStep(StepExecution stepExecution) {
                 ValidationRun run = validationRunRepository.findById(runId).orElse(null);
@@ -175,7 +241,7 @@ public class ValidationBatchConfig {
     }
 
     @Bean
-    public Step cleanupStep(JdbcTemplate jdbcTemplate, @Value("${datasentry.retention.days:90}") int retentionDays) {
+    public Step cleanupStep(@Value("${datasentry.retention.days:90}") int retentionDays) {
         return new StepBuilder("cleanup-step", jobRepository)
                 .tasklet((contribution, chunkContext) -> {
                     log.info("Running cleanup task for records older than {} days", retentionDays);

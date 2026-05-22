@@ -7,6 +7,10 @@ public record ValidationRule(
     String severity,
     Double min,
     Double max,
-    String pattern
+    String pattern,
+    Double zScoreThreshold,
+    Integer windowDays,
+    Long alertThreshold,
+    String dateColumn
 ) {
 }

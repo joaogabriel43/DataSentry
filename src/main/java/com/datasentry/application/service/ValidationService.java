@@ -54,6 +54,11 @@ public class ValidationService {
 
             if (rule.min() != null) paramsBuilder.addDouble("min", rule.min());
             if (rule.max() != null) paramsBuilder.addDouble("max", rule.max());
+            if (rule.pattern() != null) paramsBuilder.addString("pattern", rule.pattern());
+            if (rule.zScoreThreshold() != null) paramsBuilder.addDouble("zScoreThreshold", rule.zScoreThreshold());
+            if (rule.windowDays() != null) paramsBuilder.addLong("windowDays", rule.windowDays().longValue());
+            if (rule.alertThreshold() != null) paramsBuilder.addLong("alertThreshold", rule.alertThreshold());
+            if (rule.dateColumn() != null) paramsBuilder.addString("dateColumn", rule.dateColumn());
 
             try {
                 jobLauncher.run(validationJob, paramsBuilder.toJobParameters());

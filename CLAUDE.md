@@ -33,7 +33,17 @@ DataSentry aims to be a lightweight, domain-driven data quality engine for Postg
 **Decision**: Use Spring Batch 5. Instead of running a single massive job, we launch one Job execution per `ValidationRule`. This allows Spring Batch to generate a dynamic `JdbcPagingItemReader` tailored to the specific target table without running into memory limits. Violations are written to the database using `JdbcBatchItemWriter` for optimal insert performance, bypassing JPA's 1st-level cache entirely to prevent OOM errors.
 **Status**: Accepted.
 
-## Known Errors & Workarounds
-- **No Testcontainers Engine Found**: Ensure Docker daemon is running locally before executing `./mvnw test`.
+### ADR-005: Z-Score for Statistical Anomaly Detection
+**Context**: We need to detect statistical outliers dynamically. Should we use a complex library (like IQR bounds) or standard deviations?
+**Decision**: We implement standard Z-score (`mean` and `stddev`) executed over a configurable `windowDays` (via `dateColumn`). This keeps the infrastructure lightweight (using pure SQL aggregation in `StepExecutionListener`) and memory efficient.
+**Status**: Accepted.
+
+### ADR-006: NotifyFlow Alerts with Resilience4j
+**Context**: How to alert users when a validation run exceeds a threshold without crashing the batch job if the alert service goes down?
+**Decision**: Use an `AlertingService` paired with a `NotificationPort`. The adapter (`NotifyFlowAdapter`) is annotated with Resilience4j `@Retry` and `fallbackMethod`. If the API fails 3 times, the fallback logs the error locally, ensuring the Job completes successfully.
+**Status**: Accepted.
+
+## Known Errors & Tech Debt
+- **HTTP Timeout on `/admin/validations/run`**: Currently, the REST endpoint invokes `ValidationService.validate()` which launches batch jobs synchronously using the default `SyncTaskExecutor`. If there are many rules or millions of rows, this endpoint will timeout. *Tech Debt*: Refactor to launch jobs asynchronously and return HTTP 202 Accepted with a JobID.
 - **SQL Injection Vulnerability in DSL**: Dynamically querying arbitrary tables introduces injection risks.
-  - *Mitigation*: We implemented a strict regex whitelist (`^[a-zA-Z_][a-zA-Z0-9_]*$`) in `YamlRuleLoader` to sanitize table and column names before they reach the execution engine. Any non-compliant identifier throws an `InvalidRuleDefinitionException`.
+  - *Mitigation*: We implemented a strict regex whitelist (`^[a-zA-Z_][a-zA-Z0-9_]*$`) in `YamlRuleLoader`.

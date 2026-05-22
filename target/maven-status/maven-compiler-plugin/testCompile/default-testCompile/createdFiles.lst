@@ -1,3 +1,4 @@
 com\datasentry\infrastructure\yaml\YamlRuleLoaderTest.class
 com\datasentry\application\batch\BatchStressIT.class
-com\datasentry\infrastructure\jdbc\JdbcValidationExecutorIT.class
+com\datasentry\domain\model\ZScorePropertyTest.class
+com\datasentry\infrastructure\notification\NotifyFlowAdapterTest.class

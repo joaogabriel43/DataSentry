@@ -21,3 +21,19 @@ management:
   endpoint:
     health:
       show-details: always
+
+datasentry:
+  rules:
+    path: classpath:rules/datasentry-rules.yaml
+  schedule:
+    cron: "-"
+  notifyflow:
+    url: http://localhost:8080/notify
+
+resilience4j.retry:
+  instances:
+    notifyFlow:
+      maxAttempts: 3
+      waitDuration: 1s
+      retryExceptions:
+        - org.springframework.web.client.RestClientException
