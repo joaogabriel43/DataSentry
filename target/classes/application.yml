@@ -1,7 +1,3 @@
-datasentry:
-  rules:
-    path: classpath:rules/datasentry-rules.yaml
-
 spring:
   application:
     name: datasentry
@@ -23,6 +19,8 @@ management:
       show-details: always
 
 datasentry:
+  cors:
+    allowed-origins: http://localhost:4200
   rules:
     path: classpath:rules/datasentry-rules.yaml
   schedule:

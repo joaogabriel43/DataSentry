@@ -1,0 +1,53 @@
+<div *ngIf="runService.loading$ | async" class="flex justify-center mt-12">
+  <app-loading-spinner></app-loading-spinner>
+</div>
+
+<div *ngIf="(runService.loading$ | async) === false && runs.length === 0">
+  <app-empty-state title="No Dashboard Data" message="No validation runs have been executed yet."></app-empty-state>
+</div>
+
+<div *ngIf="(runService.loading$ | async) === false && runs.length > 0" class="space-y-6">
+  <!-- Metrics Cards -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div class="bg-white rounded-xl shadow-sm border p-6 flex flex-col justify-center">
+      <h3 class="text-gray-500 text-sm font-medium mb-1">Runs Today</h3>
+      <p class="text-3xl font-bold text-gray-800">{{ todayRuns }}</p>
+    </div>
+    <div class="bg-white rounded-xl shadow-sm border p-6 flex flex-col justify-center">
+      <h3 class="text-gray-500 text-sm font-medium mb-1">Violations Today</h3>
+      <p class="text-3xl font-bold text-red-600">{{ todayViolations }}</p>
+    </div>
+    <div class="bg-white rounded-xl shadow-sm border p-6 flex flex-col justify-center">
+      <h3 class="text-gray-500 text-sm font-medium mb-1">Last Run Status</h3>
+      <p class="text-lg font-semibold mt-1" 
+         [ngClass]="runs[0].status === 'SUCCESS' ? 'text-green-600' : 'text-red-600'">
+         {{ runs[0].status }}
+      </p>
+      <p class="text-xs text-gray-400 mt-1">{{ runs[0].startedAt | date:'short' }}</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Chart -->
+    <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border p-6">
+      <h3 class="font-semibold text-gray-800 mb-4">Violation Trend (Last 7 Days)</h3>
+      <div class="h-64 relative w-full">
+        <canvas baseChart [data]="lineChartData" [options]="lineChartOptions" type="line"></canvas>
+      </div>
+    </div>
+
+    <!-- Top Tables -->
+    <div class="bg-white rounded-xl shadow-sm border p-6">
+      <h3 class="font-semibold text-gray-800 mb-4">Top Problematic Tables</h3>
+      <ul class="divide-y">
+        <li *ngFor="let t of topTables" class="py-3 flex justify-between items-center">
+          <span class="text-sm font-medium text-gray-700">{{ t.name }}</span>
+          <span class="bg-red-50 text-red-700 py-1 px-2 rounded text-xs font-bold border border-red-200">{{ t.violations }}</span>
+        </li>
+      </ul>
+      <div *ngIf="topTables.length === 0" class="text-sm text-gray-500 mt-4 text-center">
+        No violations found.
+      </div>
+    </div>
+  </div>
+</div>

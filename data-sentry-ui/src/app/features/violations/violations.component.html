@@ -1,0 +1,60 @@
+<div class="mb-6 flex items-center justify-between">
+  <div>
+    <a routerLink="/runs" class="text-blue-600 hover:text-blue-800 text-sm flex items-center gap-1 mb-2">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+      Back to Runs
+    </a>
+    <h2 class="text-2xl font-bold text-gray-800">Violations for Run #{{ runId }}</h2>
+  </div>
+</div>
+
+<div *ngIf="violationService.loading$ | async" class="flex justify-center mt-12">
+  <app-loading-spinner></app-loading-spinner>
+</div>
+
+<div *ngIf="(violationService.loading$ | async) === false && pageData?.content?.length === 0">
+  <app-empty-state title="No Violations" message="This validation run completed successfully without detecting any violations."></app-empty-state>
+</div>
+
+<div *ngIf="(violationService.loading$ | async) === false && pageData?.content && pageData!.content.length > 0" class="bg-white rounded-xl shadow-sm border overflow-hidden">
+  <table class="min-w-full divide-y divide-gray-200">
+    <thead class="bg-gray-50">
+      <tr>
+        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Violation ID</th>
+        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Primary Key</th>
+        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Violated Value</th>
+        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Detected At</th>
+      </tr>
+    </thead>
+    <tbody class="bg-white divide-y divide-gray-200">
+      <tr *ngFor="let v of pageData!.content" class="hover:bg-slate-50 transition-colors">
+        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">#{{ v.id }}</td>
+        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-blue-600">{{ v.primaryKeyValue }}</td>
+        <td class="px-6 py-4 text-sm text-red-600 font-mono break-all">{{ v.violatedValue }}</td>
+        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ v.detectedAt | date:'medium' }}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- Pagination Controls -->
+  <div class="bg-gray-50 px-6 py-3 border-t flex items-center justify-between">
+    <div class="text-sm text-gray-700">
+      Showing page <span class="font-medium">{{ pageData!.number + 1 }}</span> of <span class="font-medium">{{ pageData!.totalPages }}</span>
+      ({{ pageData!.totalElements }} total records)
+    </div>
+    <div class="flex gap-2">
+      <button 
+        [disabled]="pageData!.first" 
+        (click)="prevPage()"
+        class="px-3 py-1 border rounded text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed bg-white text-gray-700 hover:bg-gray-50 transition-colors">
+        Previous
+      </button>
+      <button 
+        [disabled]="pageData!.last" 
+        (click)="nextPage()"
+        class="px-3 py-1 border rounded text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed bg-white text-gray-700 hover:bg-gray-50 transition-colors">
+        Next
+      </button>
+    </div>
+  </div>
+</div>
