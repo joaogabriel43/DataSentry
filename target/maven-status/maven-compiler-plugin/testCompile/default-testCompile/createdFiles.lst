@@ -1,2 +1,3 @@
-com\datasentry\infrastructure\jdbc\JdbcValidationExecutorIT.class
 com\datasentry\infrastructure\yaml\YamlRuleLoaderTest.class
+com\datasentry\application\batch\BatchStressIT.class
+com\datasentry\infrastructure\jdbc\JdbcValidationExecutorIT.class

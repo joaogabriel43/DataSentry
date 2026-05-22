@@ -1,0 +1,7 @@
+rules:
+  - table: large_customers
+    column: score
+    ruleType: RANGE
+    min: 0.0
+    max: 100.0
+    severity: ERROR

@@ -11,7 +11,7 @@ spring:
     password: password
     driver-class-name: org.postgresql.Driver
   flyway:
-    enabled: false
+    enabled: true
 
 management:
   endpoints:

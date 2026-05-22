@@ -28,6 +28,12 @@ DataSentry aims to be a lightweight, domain-driven data quality engine for Postg
 **Decision**: Use `JdbcTemplate` for the validation engine. JPA is intended for mapped entities, while DataSentry needs to query arbitrary tables and columns specified in the DSL dynamically. JPA can be used later for configuration/history tables, but the core engine MUST use JDBC.
 **Status**: Accepted.
 
+### ADR-004: Spring Batch Job per Execution, Step per Rule
+**Context**: How should we scale validation across large datasets?
+**Decision**: Use Spring Batch 5. Instead of running a single massive job, we launch one Job execution per `ValidationRule`. This allows Spring Batch to generate a dynamic `JdbcPagingItemReader` tailored to the specific target table without running into memory limits. Violations are written to the database using `JdbcBatchItemWriter` for optimal insert performance, bypassing JPA's 1st-level cache entirely to prevent OOM errors.
+**Status**: Accepted.
+
 ## Known Errors & Workarounds
 - **No Testcontainers Engine Found**: Ensure Docker daemon is running locally before executing `./mvnw test`.
-- **Flyway Missing Beans**: Currently, Flyway migrations are skipped (YAGNI). If you face `DataSource` schema errors in tests, rely on the `init.sql` executed via Testcontainers rather than Flyway.
+- **SQL Injection Vulnerability in DSL**: Dynamically querying arbitrary tables introduces injection risks.
+  - *Mitigation*: We implemented a strict regex whitelist (`^[a-zA-Z_][a-zA-Z0-9_]*$`) in `YamlRuleLoader` to sanitize table and column names before they reach the execution engine. Any non-compliant identifier throws an `InvalidRuleDefinitionException`.

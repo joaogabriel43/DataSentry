@@ -1,5 +1,6 @@
 package com.datasentry.infrastructure.yaml;
 
+import com.datasentry.domain.model.InvalidRuleDefinitionException;
 import com.datasentry.domain.model.RuleType;
 import com.datasentry.domain.model.ValidationRule;
 import com.datasentry.domain.port.RuleLoader;
@@ -19,6 +20,7 @@ import java.util.Map;
 @Component
 public class YamlRuleLoader implements RuleLoader {
     private static final Logger log = LoggerFactory.getLogger(YamlRuleLoader.class);
+    private static final java.util.regex.Pattern IDENTIFIER_PATTERN = java.util.regex.Pattern.compile("^[a-zA-Z_][a-zA-Z0-9_]{0,63}$");
 
     private final String rulesPath;
     private final ResourceLoader resourceLoader;
@@ -70,6 +72,14 @@ public class YamlRuleLoader implements RuleLoader {
     private ValidationRule parseRule(Map<String, Object> map) {
         String table = (String) map.get("table");
         String column = (String) map.get("column");
+        
+        if (table == null || !IDENTIFIER_PATTERN.matcher(table).matches()) {
+            throw new InvalidRuleDefinitionException("Invalid table identifier: " + table);
+        }
+        if (column == null || !IDENTIFIER_PATTERN.matcher(column).matches()) {
+            throw new InvalidRuleDefinitionException("Invalid column identifier: " + column);
+        }
+        
         String ruleTypeStr = (String) map.get("ruleType");
         String severityStr = (String) map.getOrDefault("severity", "ERROR");
         
