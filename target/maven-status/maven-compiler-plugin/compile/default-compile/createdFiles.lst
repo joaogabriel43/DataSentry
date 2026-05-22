@@ -1,0 +1,10 @@
+com\datasentry\application\service\ValidationService.class
+com\datasentry\domain\model\ValidationRule.class
+com\datasentry\domain\model\Violation.class
+com\datasentry\domain\port\ValidationExecutor.class
+com\datasentry\DataSentryApplication.class
+com\datasentry\infrastructure\yaml\YamlRuleLoader.class
+com\datasentry\domain\port\RuleLoader.class
+com\datasentry\infrastructure\jdbc\JdbcValidationExecutor.class
+com\datasentry\domain\model\RuleType.class
+com\datasentry\domain\model\ValidationResult.class

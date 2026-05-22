@@ -1,0 +1,18 @@
+rules:
+  - table: customers
+    column: email
+    ruleType: NULLABILITY
+    severity: ERROR
+  
+  - table: products
+    column: price
+    ruleType: RANGE
+    min: 0.01
+    severity: ERROR
+    
+  - table: orders
+    column: quantity
+    ruleType: RANGE
+    min: 1.0
+    max: 1000.0
+    severity: WARNING

@@ -1,0 +1,23 @@
+datasentry:
+  rules:
+    path: classpath:rules/datasentry-rules.yaml
+
+spring:
+  application:
+    name: datasentry
+  datasource:
+    url: jdbc:postgresql://localhost:5432/datasentry
+    username: datasentry
+    password: password
+    driver-class-name: org.postgresql.Driver
+  flyway:
+    enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always

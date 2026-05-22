@@ -1,0 +1,92 @@
+package com.datasentry.infrastructure.yaml;
+
+import com.datasentry.domain.model.RuleType;
+import com.datasentry.domain.model.ValidationRule;
+import com.datasentry.domain.port.RuleLoader;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.ResourceLoader;
+import org.springframework.stereotype.Component;
+import org.yaml.snakeyaml.Yaml;
+
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+@Component
+public class YamlRuleLoader implements RuleLoader {
+    private static final Logger log = LoggerFactory.getLogger(YamlRuleLoader.class);
+
+    private final String rulesPath;
+    private final ResourceLoader resourceLoader;
+
+    public YamlRuleLoader(
+            @Value("${datasentry.rules.path:classpath:rules/datasentry-rules.yaml}") String rulesPath,
+            ResourceLoader resourceLoader) {
+        this.rulesPath = rulesPath;
+        this.resourceLoader = resourceLoader;
+    }
+
+    @Override
+    public List<ValidationRule> loadRules() {
+        log.info("Loading rules from {}", rulesPath);
+        List<ValidationRule> rules = new ArrayList<>();
+        Resource resource = resourceLoader.getResource(rulesPath);
+        
+        if (!resource.exists()) {
+            log.warn("Rules file not found at {}. Returning empty list.", rulesPath);
+            return rules;
+        }
+
+        try (InputStream inputStream = resource.getInputStream()) {
+            Yaml yaml = new Yaml();
+            Map<String, Object> data = yaml.load(inputStream);
+            
+            if (data == null || !data.containsKey("rules")) {
+                return rules;
+            }
+
+            List<Map<String, Object>> rulesList = (List<Map<String, Object>>) data.get("rules");
+            if (rulesList == null) {
+                return rules;
+            }
+
+            for (Map<String, Object> ruleMap : rulesList) {
+                rules.add(parseRule(ruleMap));
+            }
+            
+            log.info("Successfully loaded {} rules", rules.size());
+        } catch (Exception e) {
+            log.error("Failed to parse YAML rules file at {}", rulesPath, e);
+            throw new RuntimeException("Failed to load validation rules", e);
+        }
+
+        return rules;
+    }
+
+    private ValidationRule parseRule(Map<String, Object> map) {
+        String table = (String) map.get("table");
+        String column = (String) map.get("column");
+        String ruleTypeStr = (String) map.get("ruleType");
+        String severityStr = (String) map.getOrDefault("severity", "ERROR");
+        
+        RuleType ruleType = RuleType.valueOf(ruleTypeStr.toUpperCase());
+        
+        Double min = null;
+        if (map.containsKey("min")) {
+            min = Double.valueOf(map.get("min").toString());
+        }
+        
+        Double max = null;
+        if (map.containsKey("max")) {
+            max = Double.valueOf(map.get("max").toString());
+        }
+        
+        String pattern = (String) map.get("pattern");
+
+        return new ValidationRule(table, column, ruleType, severityStr, min, max, pattern);
+    }
+}
