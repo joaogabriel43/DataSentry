@@ -64,9 +64,10 @@ public class ValidationBatchConfig {
     public Step validationStep(JdbcPagingItemReader<Map<String, Object>> reader,
                                ItemProcessor<Map<String, Object>, Violation> processor,
                                JdbcBatchItemWriter<Violation> writer,
-                               StepExecutionListener validationStepListener) {
+                               StepExecutionListener validationStepListener,
+                               @Value("${datasentry.batch.chunk-size:1000}") int chunkSize) {
         return new StepBuilder("validation-step", jobRepository)
-                .<Map<String, Object>, Violation>chunk(1000, transactionManager)
+                .<Map<String, Object>, Violation>chunk(chunkSize, transactionManager)
                 .reader(reader)
                 .processor(processor)
                 .writer(writer)
@@ -78,7 +79,8 @@ public class ValidationBatchConfig {
     @StepScope
     public JdbcPagingItemReader<Map<String, Object>> validationReader(
             @Value("#{jobParameters['table']}") String table,
-            @Value("#{jobParameters['column']}") String column) throws Exception {
+            @Value("#{jobParameters['column']}") String column,
+            @Value("${datasentry.batch.page-size:1000}") int pageSize) throws Exception {
 
         SqlPagingQueryProviderFactoryBean provider = new SqlPagingQueryProviderFactoryBean();
         provider.setDataSource(dataSource);
@@ -90,7 +92,7 @@ public class ValidationBatchConfig {
                 .name("validationReader")
                 .dataSource(dataSource)
                 .queryProvider(provider.getObject())
-                .pageSize(1000)
+                .pageSize(pageSize)
                 .rowMapper((rs, rowNum) -> {
                     Map<String, Object> map = new HashMap<>();
                     map.put("id", rs.getObject("id"));

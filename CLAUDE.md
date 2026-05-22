@@ -43,6 +43,11 @@ DataSentry aims to be a lightweight, domain-driven data quality engine for Postg
 **Decision**: Use an `AlertingService` paired with a `NotificationPort`. The adapter (`NotifyFlowAdapter`) is annotated with Resilience4j `@Retry` and `fallbackMethod`. If the API fails 3 times, the fallback logs the error locally, ensuring the Job completes successfully.
 **Status**: Accepted.
 
+### ADR-007: Practical CQRS for Validation Violations
+**Context**: We need to paginate and present violations to the user via a REST API, but we write violations natively via `JdbcBatchItemWriter` for extreme bulk insert performance.
+**Decision**: Implement a practical CQRS approach. The Write side (Command) strictly uses JDBC batches to bypass the Hibernate Persistence Context (avoiding OOM and flush overheads). The Read side (Query) maps `ValidationViolation` as a pure JPA `@Entity`, giving us native integration with Spring Data's `Pageable` and seamless pagination on the presentation layer.
+**Status**: Accepted.
+
 ## Known Errors & Tech Debt
 - **HTTP Timeout on `/admin/validations/run`**: Currently, the REST endpoint invokes `ValidationService.validate()` which launches batch jobs synchronously using the default `SyncTaskExecutor`. If there are many rules or millions of rows, this endpoint will timeout. *Tech Debt*: Refactor to launch jobs asynchronously and return HTTP 202 Accepted with a JobID.
 - **SQL Injection Vulnerability in DSL**: Dynamically querying arbitrary tables introduces injection risks.

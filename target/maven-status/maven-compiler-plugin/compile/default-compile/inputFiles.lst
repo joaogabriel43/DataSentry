@@ -4,6 +4,7 @@ F:\Projetos\DataSentry\src\main\java\com\datasentry\domain\port\ValidationExecut
 F:\Projetos\DataSentry\src\main\java\com\datasentry\presentation\config\CorsConfig.java
 F:\Projetos\DataSentry\src\main\java\com\datasentry\domain\model\InvalidRuleDefinitionException.java
 F:\Projetos\DataSentry\src\main\java\com\datasentry\domain\model\ValidationRule.java
+F:\Projetos\DataSentry\src\main\java\com\datasentry\presentation\GlobalExceptionHandler.java
 F:\Projetos\DataSentry\src\main\java\com\datasentry\DataSentryApplication.java
 F:\Projetos\DataSentry\src\main\java\com\datasentry\presentation\AdminController.java
 F:\Projetos\DataSentry\src\main\java\com\datasentry\application\service\AlertingService.java

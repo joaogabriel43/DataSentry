@@ -21,6 +21,9 @@ management:
 datasentry:
   cors:
     allowed-origins: http://localhost:4200
+  batch:
+    chunk-size: 1000
+    page-size: 1000
   rules:
     path: classpath:rules/datasentry-rules.yaml
   schedule:
