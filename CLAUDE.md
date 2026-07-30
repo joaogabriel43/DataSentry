@@ -52,3 +52,8 @@ DataSentry aims to be a lightweight, domain-driven data quality engine for Postg
 - **HTTP Timeout on `/admin/validations/run`**: Currently, the REST endpoint invokes `ValidationService.validate()` which launches batch jobs synchronously using the default `SyncTaskExecutor`. If there are many rules or millions of rows, this endpoint will timeout. *Tech Debt*: Refactor to launch jobs asynchronously and return HTTP 202 Accepted with a JobID.
 - **SQL Injection Vulnerability in DSL**: Dynamically querying arbitrary tables introduces injection risks.
   - *Mitigation*: We implemented a strict regex whitelist (`^[a-zA-Z_][a-zA-Z0-9_]*$`) in `YamlRuleLoader`.
+
+### ADR-008: PostgreSQL Range Partitioning for Validation Violations
+**Context**: As DataSentry scales, the alidation_violations table will grow massive, leading to slow inserts, bloated indexes, and expensive historical data pruning.
+**Decision**: Implement PostgreSQL declarative RANGE partitioning keyed by detected_at. The primary key uses a composite (id, detected_at) to satisfy PostgreSQL partition requirements. This ensures rapid bulk inserts and allows efficient table drops for data retention policies without heavy DELETE operations.
+**Status**: Accepted.

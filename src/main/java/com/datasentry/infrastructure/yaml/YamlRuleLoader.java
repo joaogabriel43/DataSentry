@@ -70,8 +70,8 @@ public class YamlRuleLoader implements RuleLoader {
     }
 
     private ValidationRule parseRule(Map<String, Object> map) {
-        String table = (String) map.get("table");
-        String column = (String) map.get("column");
+        String table = map.get("table") != null ? map.get("table").toString() : null;
+        String column = map.get("column") != null ? map.get("column").toString() : null;
         
         if (table == null || !IDENTIFIER_PATTERN.matcher(table).matches()) {
             throw new InvalidRuleDefinitionException("Invalid table identifier: " + table);
@@ -80,8 +80,8 @@ public class YamlRuleLoader implements RuleLoader {
             throw new InvalidRuleDefinitionException("Invalid column identifier: " + column);
         }
         
-        String ruleTypeStr = (String) map.get("ruleType");
-        String severityStr = (String) map.getOrDefault("severity", "ERROR");
+        String ruleTypeStr = map.get("ruleType") != null ? map.get("ruleType").toString() : null;
+        String severityStr = map.getOrDefault("severity", "ERROR").toString();
         
         RuleType ruleType = RuleType.valueOf(ruleTypeStr.toUpperCase());
         
@@ -95,7 +95,7 @@ public class YamlRuleLoader implements RuleLoader {
             max = Double.valueOf(map.get("max").toString());
         }
         
-        String pattern = (String) map.get("pattern");
+        String pattern = map.get("pattern") != null ? map.get("pattern").toString() : null;
         
         Double zScoreThreshold = 3.0;
         if (map.containsKey("zScoreThreshold")) {
@@ -112,7 +112,7 @@ public class YamlRuleLoader implements RuleLoader {
             alertThreshold = Long.valueOf(map.get("alertThreshold").toString());
         }
         
-        String dateColumn = (String) map.get("dateColumn");
+        String dateColumn = map.get("dateColumn") != null ? map.get("dateColumn").toString() : null;
 
         return new ValidationRule(table, column, ruleType, severityStr, min, max, pattern, zScoreThreshold, windowDays, alertThreshold, dateColumn);
     }
